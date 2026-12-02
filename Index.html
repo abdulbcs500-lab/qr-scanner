@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>শিক্ষার্থী হাজিরা স্ক্যানার</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 16px;
+      background-color: #f4f6f9;
+      color: #222;
+    }
+    h3 {
+      color: #1a73e8;
+      margin: 8px 0 14px;
+    }
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      border: 3px solid #1a73e8;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      display: none;
+    }
+    #status {
+      max-width: 400px;
+      margin: 16px auto 0;
+      padding: 14px;
+      font-weight: bold;
+      font-size: 15px;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      line-height: 1.5;
+    }
+    .success {
+      background-color: #d4edda !important;
+      color: #155724 !important;
+      border: 1px solid #28a745;
+    }
+    .error {
+      background-color: #f8d7da !important;
+      color: #721c24 !important;
+      border: 1px solid #dc3545;
+    }
+    .info {
+      background-color: #e8f0fe !important;
+      color: #174ea6 !important;
+      border: 1px solid #1a73e8;
+    }
+  </style>
+</head>
+<body>
+  <h3>শিক্ষার্থী হাজিরা স্ক্যানার</h3>
+  <div id="reader"></div>
+  <div id="status" class="info">যাচাই করা হচ্ছে...</div>
+
+  <script>
+    // নিচের কোটেশনের ভেতরে আপনার Apps Script Web App (/exec) লিঙ্কটি বসান
+    const APPS_SCRIPT_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL";
+
+    const readerEl = document.getElementById("reader");
+    const statusEl = document.getElementById("status");
+    let html5QrCode = null;
+    let isBusy = false;
+
+    function setStatus(msg, type = "") {
+      statusEl.innerText = msg;
+      statusEl.className = type;
+    }
+
+    function isMobileDevice() {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    }
+
+    async function sendAttendance(codeText) {
+      if (isBusy) return;
+      isBusy = true;
+      setStatus("হাজিরা পাঠানো হচ্ছে: " + codeText, "info");
+
+      try {
+        if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("https://script.google.com/macros/s/AKfycbw-a8rXYgA8VGaveyfxb5vsjRxUTEXpbZM1OhtLymXF4dRgpnkGesGVN4Nl065zVpDn/exec")) {
+          setStatus("Apps Script URL বসানো হয়নি। কোডে আপনার /exec লিঙ্ক দিন।", "error");
+          isBusy = false;
+          return;
+        }
+
+        const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
+        const targetUrl = APPS_SCRIPT_URL + sep + "code=" + encodeURIComponent(codeText);
+
+        await fetch(targetUrl, {
+          method: "GET",
+          mode: "no-cors"
+        });
+
+        setStatus("হাজিরা রেকর্ড হয়েছে: " + codeText, "success");
+      } catch (err) {
+        setStatus("ডেটা পাঠাতে সমস্যা হয়েছে। নেটওয়ার্ক চেক করুন।", "error");
+      }
+
+      setTimeout(() => {
+        isBusy = false;
+        setStatus("পরবর্তী QR কোড স্ক্যান করুন...", "");
+      }, 2500);
+    }
+
+    async function startScanner() {
+      if (!isMobileDevice()) {
+        readerEl.style.display = "none";
+        setStatus("এই স্ক্যানারটি শুধুমাত্র মোবাইলের জন্য। অনুগ্রহ করে মোবাইল থেকে লিঙ্কটি খুলুন।", "error");
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("এই ব্রাউজারে ক্যামেরা সাপোর্ট করছে না। Chrome ব্যবহার করুন।", "error");
+        return;
+      }
+
+      readerEl.style.display = "block";
+      setStatus("মোবাইলের ক্যামেরা চালু করা হচ্ছে...", "info");
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        stream.getTracks().forEach(track => track.stop());
+
+        html5QrCode = new Html5Qrcode("reader");
+        const cameras = await Html5Qrcode.getCameras();
+
+        if (!cameras || cameras.length === 0) {
+          setStatus("মোবাইলে কোনো ক্যামেরা পাওয়া যায়নি।", "error");
+          return;
+        }
+
+        const backCamera = cameras.find(cam =>
+          /back|environment|rear/i.test(cam.label)
+        );
+        const selectedCameraId = backCamera ? backCamera.id : cameras[cameras.length - 1].id;
+
+        await html5QrCode.start(
+          selectedCameraId,
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            if (!isBusy) {
+              sendAttendance(decodedText);
+            }
+          },
+          () => {}
+        );
+
+        setStatus("ক্যামেরা চালু হয়েছে। QR কোড ধরুন।", "");
+      } catch (err) {
+        const errName = err && err.name ? err.name : String(err);
+        setStatus("ক্যামেরা চালু করা যায়নি (" + errName + ")। ব্রাউজার ও ফোনের ক্যামেরা পারমিশন চেক করুন।", "error");
+      }
+    }
+
+    window.addEventListener("load", startScanner);
+  </script>
+</body>
+</html>
