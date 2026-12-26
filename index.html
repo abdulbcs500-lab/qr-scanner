@@ -72,6 +72,7 @@ document.getElementById('start').onclick = async (ev) => {
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   } catch (e) {
     show('ক্যামেরা চালু হয়নি। অনুমতি দিন।', '#b91c1c');
+    
   }
 };
 </script>
