@@ -3,31 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>স্কুল হাজিরা স্ক্যানার</title>
+<title>মাদরাসাতু আহমাদ</title>
 <style>
-  body{margin:0;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
+  body{margin:0;padding:12px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
+  h1{margin:16px 0 0;color:#ffd966}
+  p{margin:4px 0 20px}
   #reader{max-width:480px;margin:auto}
-  #msg{font-size:2rem;padding:24px;min-height:3em}
-  input{width:90%;font-size:1rem;padding:12px}
-  button{font-size:1.3rem;padding:14px 28px;margin:16px;border:0;border-radius:8px}
+  #msg{font-size:1.8rem;padding:20px;min-height:2em}
+  input{display:block;box-sizing:border-box;width:100%;max-width:360px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
+  button{font-size:1.3rem;padding:14px 36px;border:0;border-radius:8px;background:#ffd966}
+  [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h2>স্কুল হাজিরা</h2>
-<input id="url" placeholder="এখানে /exec লিংক পেস্ট করুন">
+<h1>মাদরাসাতু আহমাদ</h1>
+<p>School Attendance Apps</p>
+<div id="login">
+  <input id="url" placeholder="/exec লিংক পেস্ট করুন">
+  <input id="pin" type="password" inputmode="numeric" placeholder="PIN দিন">
+  <button id="start">প্রবেশ করুন</button>
+</div>
 <div id="reader"></div>
-<div id="msg">লিংক দিয়ে বোতাম চাপুন</div>
-<button id="start">স্ক্যান শুরু</button>
+<div id="msg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
-const msg = document.getElementById('msg');
-const box = document.getElementById('url');
-try { box.value = localStorage.getItem('url') || ''; } catch (e) {}
-let URL_GS = '', busy = false, lastId = '', lastTime = 0, audio;
+const $ = id => document.getElementById(id);
+try { $('url').value = localStorage.getItem('url') || ''; } catch (e) {}
+$('url').hidden = $('url').value !== '';
+let URL_GS = '', PIN = '', busy = false, lastId = '', lastTime = 0, audio;
 
 function show(text, color) {
-  msg.textContent = text;
-  msg.style.background = color;
+  $('msg').textContent = text;
+  $('msg').style.background = color || 'transparent';
 }
 function beep(freq) {
   const o = audio.createOscillator();
@@ -36,43 +43,53 @@ function beep(freq) {
   o.start();
   o.stop(audio.currentTime + 0.2);
 }
+async function send(id) {
+  const res = await fetch(URL_GS, { method: 'POST', body: JSON.stringify({ pin: PIN, id: id }) });
+  return res.json();
+}
 async function onScan(id) {
   if (busy || (id === lastId && Date.now() - lastTime < 5000)) return;
   busy = true;
   show('সেভ হচ্ছে...', '#555');
   try {
-    const res = await fetch(URL_GS, { method: 'POST', body: id });
-    const data = await res.json();
+    const data = await send(id);
     if (data.status === 'ok') { show('✅ ' + data.name, '#1b8a3a'); beep(880); }
     else if (data.status === 'duplicate') { show(data.name + ': আগেই হাজিরা হয়েছে', '#b7791f'); beep(440); }
-    else { show('অচেনা কার্ড: ' + id, '#b91c1c'); beep(220); }
+    else if (data.status === 'unknown') { show('অচেনা কার্ড: ' + id, '#b91c1c'); beep(220); }
+    else { show('PIN ভুল, পেজ রিলোড করুন', '#b91c1c'); beep(220); }
     lastId = id;
   } catch (e) {
-    show('সেভ হয়নি! লিংক ও ইন্টারনেট দেখুন', '#b91c1c');
+    show('সেভ হয়নি! ইন্টারনেট দেখুন', '#b91c1c');
     beep(220);
     lastId = '';
   }
   lastTime = Date.now();
   busy = false;
 }
-document.getElementById('start').onclick = async (ev) => {
-  URL_GS = box.value.trim();
-  if (!URL_GS.endsWith('/exec')) {
-    show('/exec দিয়ে শেষ হওয়া লিংক দিন', '#b91c1c');
+$('start').onclick = async () => {
+  URL_GS = $('url').value.trim();
+  PIN = $('pin').value.trim();
+  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; show('/exec লিংক দিন', '#b91c1c'); return; }
+  audio = new AudioContext();
+  show('যাচাই হচ্ছে...', '#555');
+  try {
+    const data = await send('');
+    if (data.status !== 'login') { show('PIN ভুল', '#b91c1c'); return; }
+  } catch (e) {
+    $('url').hidden = false;
+    show('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন', '#b91c1c');
     return;
   }
   try { localStorage.setItem('url', URL_GS); } catch (e) {}
-  audio = new AudioContext();
+  $('login').hidden = true;
   try {
     await new Html5Qrcode('reader').start(
       { facingMode: 'environment' }, { fps: 10, qrbox: 250 }, onScan);
-    ev.target.hidden = true;
-    box.hidden = true;
-    show('কার্ড ক্যামেরার সামনে ধরুন', 'transparent');
+    show('কার্ড ক্যামেরার সামনে ধরুন');
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   } catch (e) {
+    $('login').hidden = false;
     show('ক্যামেরা চালু হয়নি। অনুমতি দিন।', '#b91c1c');
-    
   }
 };
 </script>
