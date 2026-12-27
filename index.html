@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>মাদরাসাতু আহমাদ</title>
 <style>
-  body{margin:0;padding:12px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
-  h1{margin:16px 0 0;color:#ffd966}
-  p{margin:4px 0 20px}
-  #reader{max-width:480px;margin:auto}
-  #msg{font-size:1.8rem;padding:20px;min-height:2em}
-  input{display:block;box-sizing:border-box;width:100%;max-width:360px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
+  body{margin:0;padding:10px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
+  h1{margin:6px 0 0;color:#ffd966;font-size:1.6rem}
+  p{margin:4px 0 10px}
+  #reader{max-width:340px;margin:auto}
+  input{display:block;box-sizing:border-box;width:100%;max-width:340px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
   button{font-size:1.3rem;padding:14px 36px;border:0;border-radius:8px;background:#ffd966}
+  #card{max-width:340px;margin:10px auto;padding:12px;border-radius:10px;font-size:1.2rem}
+  #photo{width:130px;height:160px;object-fit:cover;border-radius:8px}
+  #name{font-size:1.6rem;font-weight:bold}
+  #fail{color:#ffb4b4}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -25,71 +28,100 @@
 </div>
 <div id="reader"></div>
 <div id="msg"></div>
+<div id="card" hidden>
+  <img id="photo" alt="">
+  <div id="name"></div>
+  <div id="info"></div>
+  <div id="time"></div>
+</div>
+<div id="fail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 try { $('url').value = localStorage.getItem('url') || ''; } catch (e) {}
 $('url').hidden = $('url').value !== '';
-let URL_GS = '', PIN = '', busy = false, lastId = '', lastTime = 0, audio;
+let URL_GS = '', PIN = '', working = false, audio;
+const queue = [], seen = {}, failed = new Set();
 
-function show(text, color) {
-  $('msg').textContent = text;
-  $('msg').style.background = color || 'transparent';
-}
+function say(text) { $('msg').textContent = text; }
 function beep(freq) {
   const o = audio.createOscillator();
   o.frequency.value = freq;
   o.connect(audio.destination);
   o.start();
-  o.stop(audio.currentTime + 0.2);
+  o.stop(audio.currentTime + 0.15);
 }
 async function send(id) {
   const res = await fetch(URL_GS, { method: 'POST', body: JSON.stringify({ pin: PIN, id: id }) });
   return res.json();
 }
-async function onScan(id) {
-  if (busy || (id === lastId && Date.now() - lastTime < 5000)) return;
-  busy = true;
-  show('সেভ হচ্ছে...', '#555');
-  try {
-    const data = await send(id);
-    if (data.status === 'ok') { show('✅ ' + data.name, '#1b8a3a'); beep(880); }
-    else if (data.status === 'duplicate') { show(data.name + ': আগেই হাজিরা হয়েছে', '#b7791f'); beep(440); }
-    else if (data.status === 'unknown') { show('অচেনা কার্ড: ' + id, '#b91c1c'); beep(220); }
-    else { show('PIN ভুল, পেজ রিলোড করুন', '#b91c1c'); beep(220); }
-    lastId = id;
-  } catch (e) {
-    show('সেভ হয়নি! ইন্টারনেট দেখুন', '#b91c1c');
-    beep(220);
-    lastId = '';
+function onScan(id) {
+  const now = Date.now();
+  const recent = now - (seen[id] || 0) < 8000;
+  seen[id] = now;
+  if (recent) return;
+  beep(880);
+  queue.push(id);
+  say('কার্ড নেওয়া হয়েছে, পরের জন আসুন');
+  work();
+}
+async function work() {
+  if (working) return;
+  working = true;
+  while (queue.length) {
+    const id = queue.shift();
+    try {
+      const d = await send(id);
+      if (d.status === 'wrongpin') throw new Error('pin');
+      showCard(d, id);
+      failed.delete(id);
+    } catch (e) {
+      delete seen[id];
+      failed.add(id);
+      beep(220);
+    }
+    $('fail').textContent = failed.size ? 'সেভ হয়নি, আবার কার্ড ধরুন: ' + [...failed].join(', ') : '';
   }
-  lastTime = Date.now();
-  busy = false;
+  say('কার্ড ক্যামেরার সামনে ধরুন');
+  working = false;
+}
+function showCard(d, id) {
+  const unknown = d.status === 'unknown';
+  if (unknown) beep(220);
+  $('card').hidden = false;
+  $('card').style.background = unknown ? '#b91c1c' : d.status === 'ok' ? '#1b8a3a' : '#b7791f';
+  $('photo').hidden = !d.photo;
+  $('photo').src = d.photo || '';
+  $('name').textContent = unknown ? 'অচেনা কার্ড: ' + id : d.name;
+  $('info').textContent = d.info || '';
+  $('time').textContent = d.time || '';
 }
 $('start').onclick = async () => {
   URL_GS = $('url').value.trim();
   PIN = $('pin').value.trim();
-  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; show('/exec লিংক দিন', '#b91c1c'); return; }
+  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; say('/exec লিংক দিন'); return; }
   audio = new AudioContext();
-  show('যাচাই হচ্ছে...', '#555');
+  say('যাচাই হচ্ছে...');
   try {
-    const data = await send('');
-    if (data.status !== 'login') { show('PIN ভুল', '#b91c1c'); return; }
+    const d = await send('');
+    if (d.status !== 'login') { say('PIN ভুল'); return; }
   } catch (e) {
     $('url').hidden = false;
-    show('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন', '#b91c1c');
+    say('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন');
     return;
   }
   try { localStorage.setItem('url', URL_GS); } catch (e) {}
   $('login').hidden = true;
   try {
-    await new Html5Qrcode('reader').start(
-      { facingMode: 'environment' }, { fps: 10, qrbox: 250 }, onScan);
-    show('কার্ড ক্যামেরার সামনে ধরুন');
+    await new Html5Qrcode('reader', {
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    }).start({ facingMode: 'environment' }, { fps: 20, qrbox: 260 }, onScan);
+    say('কার্ড ক্যামেরার সামনে ধরুন');
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   } catch (e) {
     $('login').hidden = false;
-    show('ক্যামেরা চালু হয়নি। অনুমতি দিন।', '#b91c1c');
+    say('ক্যামেরা চালু হয়নি। অনুমতি দিন।');
   }
 };
 </script>
