@@ -40,8 +40,9 @@
 const $ = id => document.getElementById(id);
 try { $('url').value = localStorage.getItem('url') || ''; } catch (e) {}
 $('url').hidden = $('url').value !== '';
-let URL_GS = '', PIN = '', working = false, audio;
+let URL_GS = '', PIN = '', STUDENTS = {}, working = false, shown = '', audio;
 const queue = [], seen = {}, failed = new Set();
+const clean = id => String(id).trim().replace(/^0+/, '');
 
 function say(text) { $('msg').textContent = text; }
 function beep(freq) {
@@ -55,16 +56,28 @@ async function send(id) {
   const res = await fetch(URL_GS, { method: 'POST', body: JSON.stringify({ pin: PIN, id: id }) });
   return res.json();
 }
-function onScan(id) {
-  const now = Date.now();
+function color(c) { $('card').style.background = c; }
+
+function onScan(raw) {
+  const id = clean(raw), now = Date.now();
   const recent = now - (seen[id] || 0) < 8000;
   seen[id] = now;
   if (recent) return;
-  beep(880);
+  const s = STUDENTS[id];
+  shown = id;
+  $('card').hidden = false;
+  $('photo').hidden = !(s && s.photo);
+  $('photo').src = s && s.photo ? s.photo : '';
+  $('name').textContent = s ? s.name : 'অচেনা কার্ড: ' + raw;
+  $('info').textContent = s ? s.info : '';
+  $('time').textContent = s ? 'সেভ হচ্ছে...' : '';
+  color(s ? '#555' : '#b91c1c');
+  beep(s ? 880 : 220);
+  if (!s) return;
   queue.push(id);
-  say('কার্ড নেওয়া হয়েছে, পরের জন আসুন');
   work();
 }
+
 async function work() {
   if (working) return;
   working = true;
@@ -72,41 +85,43 @@ async function work() {
     const id = queue.shift();
     try {
       const d = await send(id);
-      if (d.status === 'wrongpin') throw new Error('pin');
-      showCard(d, id);
+      if (!d.time) throw new Error(d.status);
       failed.delete(id);
+      if (shown === id) {
+        $('time').textContent = d.time;
+        color(d.status === 'ok' ? '#1b8a3a' : '#b7791f');
+      }
     } catch (e) {
       delete seen[id];
       failed.add(id);
       beep(220);
+      if (shown === id) { $('time').textContent = 'সেভ হয়নি'; color('#b91c1c'); }
     }
-    $('fail').textContent = failed.size ? 'সেভ হয়নি, আবার কার্ড ধরুন: ' + [...failed].join(', ') : '';
+    $('fail').textContent = failed.size
+      ? 'সেভ হয়নি, আবার কার্ড ধরুন: ' + [...failed].map(i => STUDENTS[i].name).join(', ') : '';
+    say(queue.length ? 'সেভ বাকি: ' + queue.length : 'সব সেভ হয়েছে');
   }
-  say('কার্ড ক্যামেরার সামনে ধরুন');
   working = false;
 }
-function showCard(d, id) {
-  const unknown = d.status === 'unknown';
-  if (unknown) beep(220);
-  $('card').hidden = false;
-  $('card').style.background = unknown ? '#b91c1c' : d.status === 'ok' ? '#1b8a3a' : '#b7791f';
-  $('photo').hidden = !d.photo;
-  $('photo').src = d.photo || '';
-  $('name').textContent = unknown ? 'অচেনা কার্ড: ' + id : d.name;
-  $('info').textContent = d.info || '';
-  $('time').textContent = d.time || '';
-}
+
+window.addEventListener('beforeunload', e => {
+  if (working || queue.length) e.preventDefault();
+});
+
 $('start').onclick = async () => {
   URL_GS = $('url').value.trim();
   PIN = $('pin').value.trim();
   if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; say('/exec লিংক দিন'); return; }
   audio = new AudioContext();
-  say('যাচাই হচ্ছে...');
+  $('start').disabled = true;
+  say('ছাত্রদের তথ্য আনা হচ্ছে... একটু অপেক্ষা করুন');
   try {
     const d = await send('');
-    if (d.status !== 'login') { say('PIN ভুল'); return; }
+    if (d.status !== 'login') { say('PIN ভুল'); $('start').disabled = false; return; }
+    STUDENTS = d.students;
   } catch (e) {
     $('url').hidden = false;
+    $('start').disabled = false;
     say('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন');
     return;
   }
@@ -117,10 +132,11 @@ $('start').onclick = async () => {
       formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
       experimentalFeatures: { useBarCodeDetectorIfSupported: true }
     }).start({ facingMode: 'environment' }, { fps: 20, qrbox: 260 }, onScan);
-    say('কার্ড ক্যামেরার সামনে ধরুন');
+    say('প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন');
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   } catch (e) {
     $('login').hidden = false;
+    $('start').disabled = false;
     say('ক্যামেরা চালু হয়নি। অনুমতি দিন।');
   }
 };
