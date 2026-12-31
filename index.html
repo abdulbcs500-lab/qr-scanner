@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</title>
+<title>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</title>
 <style>
   body{margin:0;padding:10px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
-  h1{margin:6px 0 0;color:#ffd966;font-size:1.6rem}
+  h1{margin:6px 0 0;color:#ffd966;font-size:1.4rem}
   p{margin:4px 0 10px}
   #reader{max-width:340px;margin:auto}
   input{display:block;box-sizing:border-box;width:100%;max-width:340px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
-  button{font-size:1.2rem;padding:12px 30px;margin:8px;border:0;border-radius:8px;background:#ffd966}
+  button{font-size:1.1rem;padding:10px 26px;margin:6px;border:0;border-radius:8px;background:#ffd966}
   #card{max-width:340px;margin:10px auto;padding:12px;border-radius:10px;font-size:1.2rem}
   #photo{width:130px;height:160px;object-fit:cover;border-radius:8px}
   #name{font-size:1.6rem;font-weight:bold}
@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-<h1>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</h1>
+<h1>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</h1>
 <p>School Attendance Apps</p>
 <div id="login">
   <input id="url" placeholder="/exec লিংক পেস্ট করুন">
@@ -34,6 +34,7 @@
 <div id="scan" hidden>
   <button id="openList">📋 হাজিরা তালিকা</button>
   <div id="reader"></div>
+  <button id="retry" hidden>📷 ক্যামেরা চালু করুন</button>
   <div id="msg"></div>
   <div id="card" hidden>
     <img id="photo" alt="">
@@ -121,6 +122,23 @@ async function work() {
   working = false;
 }
 
+async function startCamera() {
+  $('retry').hidden = true;
+  say('ক্যামেরা চালু হচ্ছে...');
+  try {
+    await new Html5Qrcode('reader', {
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    }).start({ facingMode: 'environment' }, { fps: 20, qrbox: 260 }, onScan);
+    say('প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন');
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+  } catch (e) {
+    $('retry').hidden = false;
+    say('ক্যামেরা চালু হয়নি: ' + e);
+  }
+}
+$('retry').onclick = startCamera;
+
 function add(text, cls, phone) {
   const div = document.createElement('div');
   div.className = cls;
@@ -137,11 +155,10 @@ function add(text, cls, phone) {
 async function loadList() {
   const picked = $('date').value;
   if (!picked) return;
-  const date = picked.split('-').reverse().join('/');
   $('total').textContent = 'আনা হচ্ছে...';
   $('list').textContent = '';
   try {
-    const d = await send({ list: date });
+    const d = await send({ list: picked.split('-').reverse().join('/') });
     if (picked !== $('date').value) return;
     if (d.status !== 'list') throw new Error(d.status);
     const all = d.present.length + d.absent.length;
@@ -170,7 +187,6 @@ $('back').onclick = () => {
 };
 $('date').onchange = loadList;
 
-// USB/Bluetooth QR স্ক্যানারের জন্য
 document.addEventListener('keydown', e => {
   if ($('scan').hidden) return;
   if (e.key === 'Enter') {
@@ -205,16 +221,7 @@ $('start').onclick = async () => {
   $('login').hidden = true;
   $('scan').hidden = false;
   $('pin').blur();
-  try {
-    await new Html5Qrcode('reader', {
-      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-    }).start({ facingMode: 'environment' }, { fps: 20, qrbox: 260 }, onScan);
-    say('প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন');
-    if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
-  } catch (e) {
-    say('ক্যামেরা চালু হয়নি। অনুমতি দিন অথবা USB স্ক্যানার ব্যবহার করুন');
-  }
+  startCamera();
 };
 </script>
 </body>
