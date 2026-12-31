@@ -10,11 +10,14 @@
   p{margin:4px 0 10px}
   #reader{max-width:340px;margin:auto}
   input{display:block;box-sizing:border-box;width:100%;max-width:340px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
-  button{font-size:1.3rem;padding:14px 36px;border:0;border-radius:8px;background:#ffd966}
+  button{font-size:1.2rem;padding:12px 30px;margin:8px;border:0;border-radius:8px;background:#ffd966}
   #card{max-width:340px;margin:10px auto;padding:12px;border-radius:10px;font-size:1.2rem}
   #photo{width:130px;height:160px;object-fit:cover;border-radius:8px}
   #name{font-size:1.6rem;font-weight:bold}
   #fail{color:#ffb4b4}
+  .row{max-width:420px;margin:6px auto;padding:10px;border-radius:8px;text-align:left;background:#1b8a3a}
+  .row.no{background:#b91c1c}
+  .row a{color:#ffd966}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -25,26 +28,40 @@
   <input id="url" placeholder="/exec লিংক পেস্ট করুন">
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN দিন">
   <button id="start">প্রবেশ করুন</button>
+  <div id="loginMsg"></div>
 </div>
-<div id="reader"></div>
-<div id="msg"></div>
-<div id="card" hidden>
-  <img id="photo" alt="">
-  <div id="name"></div>
-  <div id="info"></div>
-  <div id="time"></div>
+
+<div id="scan" hidden>
+  <button id="openList">📋 হাজিরা তালিকা</button>
+  <div id="reader"></div>
+  <div id="msg"></div>
+  <div id="card" hidden>
+    <img id="photo" alt="">
+    <div id="name"></div>
+    <div id="info"></div>
+    <div id="time"></div>
+  </div>
+  <div id="fail"></div>
 </div>
-<div id="fail"></div>
+
+<div id="report" hidden>
+  <button id="back">← ফিরে যান</button>
+  <input id="date" type="date">
+  <div id="total"></div>
+  <div id="list"></div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 try { $('url').value = localStorage.getItem('url') || ''; } catch (e) {}
 $('url').hidden = $('url').value !== '';
-let URL_GS = '', PIN = '', STUDENTS = {}, working = false, shown = '', audio;
+let URL_GS = '', PIN = '', STUDENTS = {}, working = false, shown = '', audio, typed = '';
 const queue = [], seen = {}, failed = new Set();
 const clean = id => String(id).trim().replace(/^0+/, '');
 
 function say(text) { $('msg').textContent = text; }
+function loginSay(text) { $('loginMsg').textContent = text; }
 function beep(freq) {
   const o = audio.createOscillator();
   o.frequency.value = freq;
@@ -52,8 +69,8 @@ function beep(freq) {
   o.start();
   o.stop(audio.currentTime + 0.15);
 }
-async function send(id) {
-  const res = await fetch(URL_GS, { method: 'POST', body: JSON.stringify({ pin: PIN, id: id }) });
+async function send(body) {
+  const res = await fetch(URL_GS, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, body)) });
   return res.json();
 }
 function color(c) { $('card').style.background = c; }
@@ -84,7 +101,7 @@ async function work() {
   while (queue.length) {
     const id = queue.shift();
     try {
-      const d = await send(id);
+      const d = await send({ id: id });
       if (!d.time) throw new Error(d.status);
       failed.delete(id);
       if (shown === id) {
@@ -104,6 +121,65 @@ async function work() {
   working = false;
 }
 
+function add(text, cls, phone) {
+  const div = document.createElement('div');
+  div.className = cls;
+  div.textContent = text;
+  if (phone) {
+    const a = document.createElement('a');
+    a.href = 'tel:' + phone.replace(/[^\d+]/g, '');
+    a.textContent = ' 📞 ' + phone;
+    div.appendChild(a);
+  }
+  $('list').appendChild(div);
+}
+
+async function loadList() {
+  const picked = $('date').value;
+  if (!picked) return;
+  const date = picked.split('-').reverse().join('/');
+  $('total').textContent = 'আনা হচ্ছে...';
+  $('list').textContent = '';
+  try {
+    const d = await send({ list: date });
+    if (picked !== $('date').value) return;
+    if (d.status !== 'list') throw new Error(d.status);
+    const all = d.present.length + d.absent.length;
+    $('total').textContent = all
+      ? 'মোট: ' + all + ' | উপস্থিত: ' + d.present.length + ' | অনুপস্থিত: ' + d.absent.length
+      : 'এই তারিখে কোনো তথ্য নেই';
+    if (d.present.length) add('✅ এসেছে', '');
+    d.present.forEach(s => add(s.roll + '. ' + s.name + ' | ইন: ' + s.inTime +
+      (s.outTime ? ' | আউট: ' + s.outTime : ''), 'row'));
+    if (d.absent.length) add('❌ আসেনি', '');
+    d.absent.forEach(s => add(s.roll + '. ' + s.name, 'row no', s.phone));
+  } catch (e) {
+    $('total').textContent = 'তালিকা আনা যায়নি। ইন্টারনেট দেখুন';
+  }
+}
+
+$('openList').onclick = () => {
+  $('scan').hidden = true;
+  $('report').hidden = false;
+  $('date').value = new Date().toLocaleDateString('en-CA');
+  loadList();
+};
+$('back').onclick = () => {
+  $('report').hidden = true;
+  $('scan').hidden = false;
+};
+$('date').onchange = loadList;
+
+// USB/Bluetooth QR স্ক্যানারের জন্য
+document.addEventListener('keydown', e => {
+  if ($('scan').hidden) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (typed) onScan(typed);
+    typed = '';
+  } else if (e.key.length === 1) typed += e.key;
+});
+
 window.addEventListener('beforeunload', e => {
   if (working || queue.length) e.preventDefault();
 });
@@ -111,22 +187,24 @@ window.addEventListener('beforeunload', e => {
 $('start').onclick = async () => {
   URL_GS = $('url').value.trim();
   PIN = $('pin').value.trim();
-  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; say('/exec লিংক দিন'); return; }
+  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; loginSay('/exec লিংক দিন'); return; }
   audio = new AudioContext();
   $('start').disabled = true;
-  say('ছাত্রদের তথ্য আনা হচ্ছে... একটু অপেক্ষা করুন');
+  loginSay('ছাত্রদের তথ্য আনা হচ্ছে... একটু অপেক্ষা করুন');
   try {
-    const d = await send('');
-    if (d.status !== 'login') { say('PIN ভুল'); $('start').disabled = false; return; }
+    const d = await send({});
+    if (d.status !== 'login') { loginSay('PIN ভুল'); $('start').disabled = false; return; }
     STUDENTS = d.students;
   } catch (e) {
     $('url').hidden = false;
     $('start').disabled = false;
-    say('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন');
+    loginSay('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন');
     return;
   }
   try { localStorage.setItem('url', URL_GS); } catch (e) {}
   $('login').hidden = true;
+  $('scan').hidden = false;
+  $('pin').blur();
   try {
     await new Html5Qrcode('reader', {
       formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
@@ -135,9 +213,7 @@ $('start').onclick = async () => {
     say('প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন');
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   } catch (e) {
-    $('login').hidden = false;
-    $('start').disabled = false;
-    say('ক্যামেরা চালু হয়নি। অনুমতি দিন।');
+    say('ক্যামেরা চালু হয়নি। অনুমতি দিন অথবা USB স্ক্যানার ব্যবহার করুন');
   }
 };
 </script>
