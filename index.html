@@ -1,322 +1,477 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#12372a">
-<style>
-  body{margin:0;padding:10px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
-  h1{margin:6px 0;color:#ffd966;font-size:1.4rem}
-  #reader,#card{max-width:340px;margin:8px auto}
-  input{display:block;box-sizing:border-box;width:100%;max-width:340px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
-  button{font-size:1.1rem;padding:10px 20px;margin:5px;border:0;border-radius:8px;background:#ffd966}
-  #card{padding:12px;border-radius:10px;font-size:1.1rem}
-  #photo{width:130px;height:160px;object-fit:cover;border-radius:8px}
-  #name{font-size:1.5rem;font-weight:bold}
-  .row{max-width:440px;margin:6px auto;padding:10px;border-radius:8px;text-align:left;background:#1b8a3a}
-  .row.no{background:#8f1d1d;display:flex;align-items:center;gap:8px}
-  .row.no span{flex:1}
-  .btns{display:flex;gap:6px}
-  .btns a{display:block;min-width:44px;padding:10px 6px;border-radius:8px;text-align:center;text-decoration:none;font-size:.85rem;font-weight:bold;color:#fff}
-  .wa{background:#1faf55}
-  .sms{background:#1565c0}
-  .call{background:#b7791f}
-  [hidden]{display:none!important}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>স্বপ্নের সিঁড়ি একতা বিনিয়োগ উন্নয়ন প্রকল্প</title>
+  <style>
+    :root {
+      --green: #157a47;
+      --green-dark: #0f5632;
+      --red: #d92d20;
+      --bg-light: #eef2f5;
+      --card-light: #ffffff;
+      --border-light: #d0d7de;
+      --text-dark: #0f172a;
+      --muted: #475569;
+      --dark-bg: #0f172a;
+      --dark-card: #1e293b;
+      --dark-border: #334155;
+      --accent: #10b981;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif; }
+    body { margin: 0; background: var(--dark-bg); color: var(--text-dark); padding: 14px; transition: background 0.2s ease; }
+    body.dash-mode { background: var(--bg-light); }
+    .container { max-width: 1260px; margin: 0 auto; }
+
+    .login-wrap {
+      max-width: 440px; margin: 46px auto; background: var(--dark-card);
+      border: 1px solid var(--dark-border); border-radius: 16px; padding: 28px 24px;
+      color: #f8fafc; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .login-wrap h1 { margin: 0 0 10px; font-size: 26px; text-align: center; line-height: 1.35; color: #ffffff; }
+    .login-wrap p.sub { margin: 0 0 20px; font-size: 14px; color: #94a3b8; text-align: center; }
+    .login-wrap label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+    .login-wrap input {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--dark-border);
+      border-radius: 10px; font-size: 16px; background: #0f172a; color: #f8fafc;
+    }
+    .field { margin-bottom: 14px; }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-wrap input { padding-right: 46px; }
+    .eye-btn { position: absolute; right: 10px; background: none; border: 0; cursor: pointer; font-size: 19px; padding: 4px 6px; color: #cbd5e1; }
+    .btn { padding: 11px 18px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn-accent { width: 100%; background: var(--accent); color: #052e16; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .msg { margin-top: 12px; text-align: center; font-size: 14px; color: #fca5a5; min-height: 20px; }
+    .session-note { margin-top: 10px; text-align: center; font-size: 12px; color: #6ee7b7; min-height: 16px; }
+
+    .marquee-wrap { background: var(--green); color: #fff; border-radius: 10px; margin-bottom: 12px; overflow: hidden; white-space: nowrap; padding: 13px 0; }
+    .marquee-text { display: inline-block; font-size: 24px; font-weight: 800; padding-left: 100%; animation: moveRightToLeft 16s linear infinite; }
+    @keyframes moveRightToLeft {
+      0%   { transform: translateX(0%); }
+      100% { transform: translateX(-200%); }
+    }
+    .marquee-wrap:hover .marquee-text { animation-play-state: paused; }
+
+    .top-action-row {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .top-title { font-size: 24px; font-weight: 800; color: var(--green-dark); margin: 0; }
+    .top-btns { display: flex; gap: 8px; }
+
+    .profile-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr));
+      gap: 16px; margin-bottom: 16px;
+    }
+    .profile-card {
+      background: var(--card-light); border: 1px solid var(--border-light);
+      border-radius: 14px; padding: 20px; text-align: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    }
+    .profile-card .badge {
+      display: inline-block; background: #dcfce7; color: var(--green-dark);
+      font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .profile-card .badge.amber { background: #fef3c7; color: #92400e; }
+    .profile-photo {
+      width: 126px; height: 126px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--green); background: #e2e8f0; display: block; margin: 0 auto 10px;
+    }
+    .profile-name { font-size: 21px; font-weight: 800; color: var(--text-dark); margin: 4px 0 10px; }
+    .profile-meta { font-size: 15px; color: #334155; line-height: 1.65; }
+    .profile-meta p { margin: 2px 0; }
+
+    .accordion-stack { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+    .acc-item { width: 100%; }
+    .acc-btn {
+      width: 100%; background: var(--green); color: #fff; border: 2px solid var(--green);
+      border-radius: 10px; padding: 13px 20px; font-size: 17px; font-weight: 800;
+      text-align: center; cursor: pointer; transition: 0.15s ease;
+    }
+    .acc-btn:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .acc-btn.active { background: var(--green-dark); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+    .content-card {
+      background: var(--card-light); border: 1px solid var(--border-light);
+      border-top: 0; border-radius: 0 0 12px 12px; padding: 16px; overflow-x: auto;
+    }
+    .section-heading { font-size: 18px; font-weight: 800; color: var(--green-dark); margin: 0 0 12px; text-align: center; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      background: var(--green); color: #fff; padding: 10px 8px;
+      border: 1px solid #cbd5e1; font-weight: 800; text-align: center;
+    }
+    td {
+      padding: 8px; border: 1px solid #cbd5e1;
+      text-align: center !important; font-weight: 700 !important;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .profit-cell { background: #dcfce7 !important; font-weight: 800 !important; color: #14532d; }
+    .reserve-row td { background: #fef3c7 !important; color: #92400e; font-weight: 800 !important; }
+    .total-row td { background: var(--green-dark) !important; color: #fff; font-weight: 800 !important; }
+
+    .ledger-table { table-layout: fixed; min-width: 780px; }
+    .ledger-table th, .ledger-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; padding: 7px 6px; }
+    .ledger-table th:nth-child(1), .ledger-table td:nth-child(1) { width: 64px; }
+    .ledger-table th:nth-child(2), .ledger-table td:nth-child(2) { width: 210px; }
+    .ledger-table th:nth-child(3), .ledger-table td:nth-child(3) { width: 92px; }
+    .ledger-table th:nth-child(4), .ledger-table td:nth-child(4) { width: 96px; }
+    .ledger-table th:nth-child(5), .ledger-table td:nth-child(5) { width: 82px; }
+    .ledger-table th:nth-child(6), .ledger-table td:nth-child(6) { width: 80px; }
+    .ledger-table th:nth-child(7), .ledger-table td:nth-child(7) { width: 86px; }
+    .ledger-table th:nth-child(8), .ledger-table td:nth-child(8) { width: 80px; }
+
+    .summary-table { table-layout: fixed; min-width: 640px; }
+    .summary-table th { padding: 7px 6px; font-size: 13px; }
+    .summary-table td { padding: 5px 6px; font-size: 13px; }
+    .summary-table th:nth-child(1), .summary-table td:nth-child(1) { width: 58px; }
+    .summary-table th:nth-child(2), .summary-table td:nth-child(2) { width: 220px; }
+
+    /* ইনভেস্টমেন্ট টেবিল: শেষ কলাম (মন্তব্য / সময়কাল) অনেক বড় */
+    .inv-table { min-width: 1120px; }
+    .inv-table td, .inv-table th { vertical-align: middle; line-height: 1.45; }
+    .inv-table .col-wide { min-width: 220px; max-width: 320px; white-space: normal; word-break: break-word; }
+    .inv-table .col-last-note { min-width: 340px; max-width: 560px; white-space: normal; word-break: break-word; }
+
+    .hidden { display: none; }
+    @media (max-width: 780px) {
+      .profile-grid { grid-template-columns: 1fr; }
+      .marquee-text { font-size: 19px; }
+      .top-title { font-size: 19px; }
+    }
+  </style>
 </head>
 <body>
-<h1>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</h1>
-<div>School Attendance Apps</div>
-<div id="login">
-  <input id="url" placeholder="/exec লিংক পেস্ট করুন">
-  <input id="pin" type="password" inputmode="numeric" placeholder="PIN দিন">
-  <button id="start">প্রবেশ করুন</button>
-  <div id="loginMsg"></div>
-</div>
-<div id="scan" hidden>
-  <button id="openList">📋 হাজিরা তালিকা</button><br>
-  <button id="front">সামনের ক্যামেরা</button>
-  <button id="rear">পেছনের ক্যামেরা</button>
-  <div id="reader"></div>
-  <div id="msg"></div>
-  <div id="card" hidden>
-    <img id="photo" alt="">
-    <div id="name"></div>
-    <div id="info"></div>
-    <div id="time"></div>
+  <div class="container">
+    <div id="loginScreen" class="login-wrap">
+      <h1>স্বপ্নের সিঁড়ি একতা বিনিয়োগ উন্নয়ন প্রকল্প</h1>
+      <p class="sub">সদস্য কোড ও সম্পূর্ণ পিন দিয়ে প্রবেশ করুন</p>
+
+      <div class="field">
+        <label for="memberCode">সদস্য কোড (যেমন: 01, 20, 21)</label>
+        <input id="memberCode" type="text" placeholder="সদস্য কোড লিখুন" />
+      </div>
+
+      <div class="field">
+        <label for="memberPin">পিন</label>
+        <div class="pass-wrap">
+          <input id="memberPin" type="password" placeholder="সম্পূর্ণ পিন লিখুন" />
+          <button type="button" class="eye-btn" onclick="togglePinEye()" title="পিন দেখুন/লুকান">👁️</button>
+        </div>
+      </div>
+
+      <button class="btn btn-accent" onclick="doLogin()">লগইন করুন</button>
+      <div id="sessionNote" class="session-note"></div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div id="dashScreen" class="hidden">
+      <div class="marquee-wrap">
+        <span class="marquee-text">স্বপ্নের সিঁড়ি একতা বিনিয়োগ উন্নয়ন প্রকল্পে আপনাকে স্বাগতম</span>
+      </div>
+
+      <div class="top-action-row">
+        <h2 class="top-title">সমিতির সদস্যদের তথ্য ও টাকা জমার হিসাব</h2>
+        <div class="top-btns">
+          <button class="btn btn-green" onclick="doLogout(false)">লগইন</button>
+          <button class="btn btn-red" onclick="doLogout(true)">লগ আউট</button>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <div class="profile-card">
+          <span class="badge">সদস্যের তথ্য</span>
+          <img id="memberPhoto" class="profile-photo" alt="সদস্যের ছবি" />
+          <div id="memberName" class="profile-name">—</div>
+          <div id="memberDetails" class="profile-meta"></div>
+        </div>
+
+        <div class="profile-card">
+          <span class="badge amber">নমিনির তথ্য</span>
+          <img id="nomineePhoto" class="profile-photo" alt="নমিনির ছবি" />
+          <div id="nomineeName" class="profile-name">—</div>
+          <div id="nomineeDetails" class="profile-meta"></div>
+        </div>
+      </div>
+
+      <div class="accordion-stack">
+        <div class="acc-item">
+          <button class="acc-btn" data-tab="deposit" onclick="toggleAccordion('deposit')">সদস্যের জমা</button>
+          <div id="panel-deposit" class="content-card hidden">
+            <h3 class="section-heading">সদস্যের ব্যক্তিগত জমার হিসাব</h3>
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>আইডি</th><th>সদস্যের নাম</th><th>জমার তারিখ</th><th>জমার মাস</th>
+                  <th>বিলম্ব দিন</th><th>বিলম্ব ফি</th><th>জমা টাকা</th><th>মন্তব্য</th>
+                </tr>
+              </thead>
+              <tbody id="myLedgerBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="acc-item">
+          <button class="acc-btn" data-tab="all" onclick="toggleAccordion('all')">সদস্যদের জমা</button>
+          <div id="panel-all" class="content-card hidden">
+            <h3 class="section-heading">সকল সদস্যের জমা, কিস্তি ও লাভ/লোকসানের হিসাব (৫০০ টাকা = ১ কিস্তি)</h3>
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th>আইডি</th><th>সদস্যের নাম</th><th>মোট জমা টাকা</th>
+                  <th>কিস্তি সংখ্যা</th><th>লাভ / লোকসান</th><th>মোট সঞ্চয়</th>
+                </tr>
+              </thead>
+              <tbody id="allSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="acc-item">
+          <button class="acc-btn" data-tab="investment" onclick="toggleAccordion('investment')">ইনভেস্টমেন্ট এন্ড প্রফিট</button>
+          <div id="panel-investment" class="content-card hidden">
+            <h3 id="invTitle" class="section-heading">ইনভেস্টমেন্ট এন্ড প্রফিট</h3>
+            <table class="inv-table">
+              <thead id="invHead"></thead>
+              <tbody id="invBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div id="pending"></div>
-  <small id="offline"></small>
-</div>
-<div id="report" hidden>
-  <button id="back">← ফিরে যান</button>
-  <input id="date" type="date">
-  <div id="total"></div>
-  <div id="list"></div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
-<script>
-const SCHOOL = 'মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা';
-const $ = id => document.getElementById(id);
-const K = location.pathname.replace('index.html', '');
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-const clean = id => String(id).trim().replace(/^0+/, '');
-let URL_GS = load('url', localStorage.getItem('url') || ''), PIN = '', STUDENTS = {};
-let queue = load('queue', []), syncing = false, shown = null, audio, cam, typed = '';
-let facing = load('facing', 'environment'), switching = false;
-const seen = {};
-$('url').value = URL_GS;
-$('url').hidden = !!URL_GS;
 
-async function send(body) {
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 90000);
-  try {
-    const res = await fetch(URL_GS, { method: 'POST', signal: stop.signal,
-      body: JSON.stringify(Object.assign({ pin: PIN }, body)) });
-    return await res.json();
-  } finally { clearTimeout(timer); }
-}
-function beep(f) {
-  const o = audio.createOscillator();
-  o.frequency.value = f;
-  o.connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + 0.15);
-}
-function thanks() {
-  if (!window.speechSynthesis) return;
-  const u = new SpeechSynthesisUtterance('ধন্যবাদ');
-  u.lang = 'bn-BD';
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
-const color = c => $('card').style.background = c;
-function pending() {
-  $('pending').textContent = queue.length ? 'শিটে পাঠানো বাকি: ' + queue.length : 'সব পাঠানো হয়েছে';
-}
+  <script>
+    const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130"><rect width="130" height="130" fill="#e2e8f0"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#475569" font-size="14" font-family="sans-serif">ছবি নেই</text></svg>'
+    );
 
-function onScan(raw) {
-  const id = clean(raw), now = Date.now();
-  const recent = now - (seen[id] || 0) < 8000;
-  seen[id] = now;
-  if (recent) return;
-  const s = STUDENTS[id];
-  shown = now;
-  $('card').hidden = false;
-  $('photo').hidden = !(s && s.photo);
-  $('photo').src = s && s.photo ? s.photo : '';
-  $('name').textContent = s ? s.name : 'অচেনা কার্ড: ' + raw;
-  $('info').textContent = s ? s.info : '';
-  $('time').textContent = s ? (navigator.onLine ? 'সেভ হচ্ছে...' : 'নেট এলে জমা হবে') : '';
-  color(s ? '#1b8a3a' : '#b91c1c');
-  beep(s ? 880 : 220);
-  if (!s) return;
-  thanks();
-  queue.push({ id: id, at: now });
-  if (!save('queue', queue)) alert('ফোনে জমা রাখা যাচ্ছে না!');
-  pending();
-  sync();
-}
+    const SESSION_KEY = 'shopno_shiri_20m_session';
+    const TWENTY_MIN_MS = 20 * 60 * 1000;
 
-async function sync() {
-  if (syncing || !PIN) return;
-  syncing = true;
-  while (queue.length && navigator.onLine) {
-    const q = queue[0];
-    try {
-      const d = await send(q);
-      if (!d.time && d.status !== 'unknown') break;
-      queue.shift();
-      save('queue', queue);
-      if (shown === q.at) {
-        $('time').textContent = d.time || 'শিটে এই আইডি নেই';
-        color(d.status === 'ok' ? '#1b8a3a' : '#b7791f');
+    function getValidSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.code || !parsed.pin || !parsed.expiresAt) return null;
+        if (Date.now() > parsed.expiresAt) {
+          localStorage.removeItem(SESSION_KEY);
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        return null;
       }
-    } catch (e) { break; }
-    pending();
-  }
-  syncing = false;
-}
-window.addEventListener('online', sync);
-setInterval(sync, 20000);
+    }
 
-async function startCamera() {
-  if (switching) return;
-  switching = true;
-  $('msg').textContent = 'ক্যামেরা চালু হচ্ছে...';
-  try {
-    if (!cam) cam = new Html5Qrcode('reader', {
-      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    function saveSession(code, pin) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        code: code,
+        pin: pin,
+        expiresAt: Date.now() + TWENTY_MIN_MS
+      }));
+    }
+
+    function clearSession() {
+      localStorage.removeItem(SESSION_KEY);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = getValidSession();
+      if (saved) {
+        const minsLeft = Math.max(1, Math.ceil((saved.expiresAt - Date.now()) / 60000));
+        document.getElementById('sessionNote').textContent =
+          `২০ মিনিটের সেশন সক্রিয় (কোড: ${saved.code}, বাকি ~${minsLeft} মিনিট) — অটো লগইন হচ্ছে...`;
+        runLoginRequest(saved.code, saved.pin, false);
+      }
     });
-    if (cam.isScanning) await cam.stop();
-    await cam.start({ facingMode: facing }, { fps: 20, qrbox: 250 }, onScan);
-    $('msg').textContent = 'প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন';
-    if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
-  } catch (e) {
-    $('msg').textContent = 'ক্যামেরা চালু হয়নি, আবার বোতাম চাপুন: ' + e;
-  }
-  switching = false;
-}
-function useCamera(f) {
-  if (switching) return;
-  facing = f;
-  save('facing', f);
-  startCamera();
-}
-$('front').onclick = () => useCamera('user');
-$('rear').onclick = () => useCamera('environment');
 
-function shrink(src) {
-  return new Promise(done => {
-    if (!src) return done('');
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, 200 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      done(c.toDataURL('image/jpeg', 0.7));
-    };
-    img.onerror = () => done('');
-    img.src = src;
-  });
-}
-async function refresh() {
-  const d = await send({});
-  if (d.status !== 'login') return d.status;
-  for (const s of Object.values(d.students)) s.photo = await shrink(s.photo);
-  STUDENTS = d.students;
-  save('url', URL_GS);
-  if (!save('data', { pin: PIN, students: STUDENTS })) {
-    alert('ফোনে সব তথ্য রাখা যায়নি, নেট ছাড়া চলবে না');
-  }
-  return 'login';
-}
-function enter() {
-  $('login').hidden = true;
-  $('scan').hidden = false;
-  $('pin').blur();
-  pending();
-  startCamera();
-  sync();
-}
-$('start').onclick = async () => {
-  URL_GS = $('url').value.trim();
-  PIN = $('pin').value.trim();
-  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; $('loginMsg').textContent = '/exec লিংক দিন'; return; }
-  audio = new AudioContext();
-  const old = load('data', null);
-  if (old && old.pin === PIN && load('url', '') === URL_GS) {
-    STUDENTS = old.students;
-    enter();
-    refresh().then(st => {
-      if (st === 'wrongpin') { save('data', null); location.reload(); }
-    }).catch(() => {});
-    return;
-  }
-  $('start').disabled = true;
-  $('loginMsg').textContent = 'ছাত্রদের তথ্য আনা হচ্ছে...';
-  try {
-    if (await refresh() === 'login') return enter();
-    $('loginMsg').textContent = 'PIN ভুল';
-  } catch (e) {
-    $('url').hidden = false;
-    $('loginMsg').textContent = 'সংযোগ হয়নি। প্রথমবার নেট লাগবে';
-  }
-  $('start').disabled = false;
-};
+    function togglePinEye() {
+      const inp = document.getElementById('memberPin');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
 
-function add(text, cls) {
-  const div = document.createElement('div');
-  div.className = cls;
-  const span = document.createElement('span');
-  span.textContent = text;
-  div.appendChild(span);
-  $('list').appendChild(div);
-  return div;
-}
-function link(box, label, cls, href) {
-  const a = document.createElement('a');
-  a.textContent = label;
-  a.className = cls;
-  a.href = href;
-  box.appendChild(a);
-}
-function addAbsent(s, date) {
-  const div = add(s.roll + '. ' + s.name, 'row no');
-  let n = String(s.phone || '').replace(/\D/g, '');
-  if (n.startsWith('880')) n = n.slice(2);
-  if (n.length === 10 && n.startsWith('1')) n = '0' + n;
-  if (!/^01\d{9}$/.test(n)) {
-    div.firstChild.textContent += ' (সঠিক নম্বর নেই)';
-    return;
-  }
-  const child = s.name.split(' (অভিভাবক')[0];
-  const text = encodeURIComponent(
-    'আসসালামু আলাইকুম।\nসম্মানিত অভিভাবক, আপনার সন্তান ' + child + ' ' + date +
-    ' তারিখে এখনো মাদ্রাসায় উপস্থিত হয়নি। অনুগ্রহ করে অনুপস্থিতির কারণ জানাবেন।\nজাযাকাল্লাহু খাইরান।\n' + SCHOOL);
-  const box = document.createElement('div');
-  box.className = 'btns';
-  link(box, 'WhatsApp', 'wa', 'https://wa.me/88' + n + '?text=' + text);
-  link(box, 'SMS', 'sms', 'sms:' + n + '?body=' + text);
-  link(box, 'কল', 'call', 'tel:' + n);
-  div.appendChild(box);
-}
-async function loadList() {
-  const picked = $('date').value;
-  if (!picked) return;
-  const date = picked.split('-').reverse().join('/');
-  $('total').textContent = 'আনা হচ্ছে...';
-  $('list').textContent = '';
-  try {
-    await sync();
-    const d = await send({ list: date });
-    if (picked !== $('date').value) return;
-    if (d.status !== 'list') throw new Error(d.status);
-    $('list').textContent = '';
-    const all = d.present.length + d.absent.length;
-    $('total').textContent = all
-      ? 'মোট: ' + all + ' | উপস্থিত: ' + d.present.length + ' | অনুপস্থিত: ' + d.absent.length
-      : 'এই তারিখে কোনো তথ্য নেই';
-    if (queue.length) add('⚠️ ' + queue.length + 'টি স্ক্যান এখনো পাঠানো হয়নি, মেসেজ দেওয়ার আগে অপেক্ষা করুন', 'row no');
-    if (d.present.length) add('✅ এসেছে', '');
-    d.present.forEach(s => add(s.roll + '. ' + s.name + ' | ইন: ' + s.inTime +
-      (s.outTime ? ' | আউট: ' + s.outTime : ''), 'row'));
-    if (d.absent.length) add('❌ আসেনি', '');
-    d.absent.forEach(s => addAbsent(s, date));
-  } catch (e) {
-    $('total').textContent = 'তালিকা আনা যায়নি। ইন্টারনেট দেখুন';
-  }
-}
-$('openList').onclick = () => {
-  $('scan').hidden = true;
-  $('report').hidden = false;
-  $('date').value = new Date().toLocaleDateString('en-CA');
-  loadList();
-};
-$('back').onclick = () => { $('report').hidden = true; $('scan').hidden = false; };
-$('date').onchange = loadList;
+    function toggleAccordion(name) {
+      const targetPanel = document.getElementById('panel-' + name);
+      const isAlreadyOpen = !targetPanel.classList.contains('hidden');
 
-document.addEventListener('keydown', e => {
-  if ($('scan').hidden) return;
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    if (typed) onScan(typed);
-    typed = '';
-  } else if (e.key.length === 1) typed += e.key;
-});
+      ['deposit', 'all', 'investment'].forEach(k => {
+        document.getElementById('panel-' + k).classList.add('hidden');
+      });
+      document.querySelectorAll('.acc-btn').forEach(b => b.classList.remove('active'));
 
-if (navigator.serviceWorker) {
-  navigator.serviceWorker.register('sw.js');
-  navigator.serviceWorker.ready.then(() => $('offline').textContent = 'নেট ছাড়া খোলার ব্যবস্থা প্রস্তুত');
-}
-</script>
+      if (!isAlreadyOpen) {
+        targetPanel.classList.remove('hidden');
+        const activeBtn = document.querySelector(`.acc-btn[data-tab="${name}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+      }
+    }
+
+    function closeAllAccordions() {
+      ['deposit', 'all', 'investment'].forEach(k => {
+        document.getElementById('panel-' + k).classList.add('hidden');
+      });
+      document.querySelectorAll('.acc-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    function setImg(el, primary, fallback) {
+      let tried = false;
+      el.onerror = () => {
+        if (!tried && fallback && el.src !== fallback) {
+          tried = true;
+          el.src = fallback;
+        } else {
+          el.onerror = null;
+          el.src = FALLBACK_IMG;
+        }
+      };
+      el.src = primary || fallback || FALLBACK_IMG;
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('en-US');
+    }
+
+    function doLogin() {
+      const code = document.getElementById('memberCode').value.trim();
+      const pin = document.getElementById('memberPin').value.trim();
+      runLoginRequest(code, pin, true);
+    }
+
+    function runLoginRequest(code, pin, shouldSave) {
+      const msg = document.getElementById('loginMsg');
+      msg.textContent = 'যাচাই করা হচ্ছে...';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok) {
+            clearSession();
+            document.getElementById('sessionNote').textContent = '';
+            msg.textContent = (res && res.message) || 'লগইন ব্যর্থ।';
+            return;
+          }
+          msg.textContent = '';
+          document.getElementById('sessionNote').textContent = '';
+          if (shouldSave) saveSession(code, pin);
+          renderAll(res);
+        })
+        .withFailureHandler(err => {
+          msg.textContent = (err && err.message) || 'সার্ভার ত্রুটি।';
+        })
+        .loginMember(code, pin);
+    }
+
+    function renderAll(data) {
+      const m = data.member;
+      const n = m.nominee || {};
+
+      document.body.classList.add('dash-mode');
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('dashScreen').classList.remove('hidden');
+
+      setImg(document.getElementById('memberPhoto'), m.memberPhoto, m.memberPhotoFallback);
+      document.getElementById('memberName').textContent = m.name || '—';
+      document.getElementById('memberDetails').innerHTML = `
+        <p>আইডি: <strong>${m.code || '—'}</strong></p>
+        <p>পিতা / মাতা: <strong>${m.parents || '—'}</strong></p>
+        <p>এন আই ডি: <strong>${m.nid || '—'}</strong></p>
+        <p>মোবাইল: <strong>${m.mobile || '—'}</strong></p>
+        <p>ঠিকানা: <strong>${m.address || '—'}</strong></p>
+      `;
+
+      setImg(document.getElementById('nomineePhoto'), n.photo, n.photoFallback);
+      document.getElementById('nomineeName').textContent = n.name || '—';
+      document.getElementById('nomineeDetails').innerHTML = `
+        <p>সম্পর্ক: <strong>${n.relation || '—'}</strong></p>
+        <p>মোবাইল: <strong>${n.mobile || '—'}</strong></p>
+      `;
+
+      const myRows = data.myLedger || [];
+      let mySum = 0;
+      const myHtml = myRows.map(r => {
+        mySum += Number(r.amount || 0);
+        return `<tr>
+          <td>${r.code}</td><td title="${r.name}">${r.name}</td><td>${r.date}</td><td>${r.month}</td>
+          <td>${r.lateDays}</td><td>${r.lateFee}</td><td>${fmtMoney(r.amount)}</td><td title="${r.note}">${r.note}</td>
+        </tr>`;
+      }).join('');
+      document.getElementById('myLedgerBody').innerHTML =
+        myHtml + `<tr class="total-row"><td colspan="6">মোট জমা</td><td>${fmtMoney(mySum)}</td><td></td></tr>`;
+
+      const allRows = data.allSummary || [];
+      const allHtml = allRows.map(r => `<tr>
+        <td>${r.code}</td><td>${r.name}</td><td>${fmtMoney(r.deposit)}</td>
+        <td>${r.shares}</td><td class="profit-cell">${Number(r.profit).toFixed(2)}</td>
+        <td>${Number(r.totalSaved).toFixed(2)}</td>
+      </tr>`).join('');
+      const tot = data.allTotals || { deposit: 0, shares: 0, profit: 0, reserve: 0, pool: 0, grandTotal: 0 };
+
+      let footerRows = `<tr class="total-row">
+        <td colspan="2">সর্বমোট</td><td>${fmtMoney(tot.deposit)}</td>
+        <td>${tot.shares}</td><td>${Number(tot.profit).toFixed(2)}</td>
+        <td>${Number(tot.grandTotal).toFixed(2)}</td>
+      </tr>`;
+
+      if (Number(tot.reserve || 0) > 0) {
+        footerRows += `<tr class="reserve-row">
+          <td colspan="4">অবশিষ্ট পয়সা (রিজার্ভ ফান্ড)</td>
+          <td>${Number(tot.reserve).toFixed(2)}</td>
+          <td>পুল: ${Number(tot.pool).toFixed(2)}</td>
+        </tr>`;
+      }
+      document.getElementById('allSummaryBody').innerHTML = allHtml + footerRows;
+
+      const inv = data.investments || { headers: [], rows: [], totals: [] };
+      const headers = inv.headers || [];
+      const rows = inv.rows || [];
+      const totals = inv.totals || [];
+
+      document.getElementById('invTitle').textContent = 'ইনভেস্টমেন্ট এন্ড প্রফিট';
+
+      const getColClass = (h, idx) => {
+        if (headers.length > 1 && idx === headers.length - 1) return 'col-last-note';
+        const s = String(h || '').toLowerCase();
+        if (s.includes('মন্তব্য') || s.includes('সময়কাল')) return 'col-last-note';
+        if (s.includes('বিবরণ') || s.includes('দাতা') || s.includes('জমি') || s.includes('পণ্য') || s.includes('পরিমাণ')) return 'col-wide';
+        return '';
+      };
+
+      if (headers.length) {
+        document.getElementById('invHead').innerHTML =
+          '<tr>' + headers.map((h, idx) => `<th class="${getColClass(h, idx)}">${h}</th>`).join('') + '</tr>';
+      } else {
+        document.getElementById('invHead').innerHTML = '';
+      }
+
+      let invHtml = rows.map(r =>
+        '<tr>' + headers.map((h, idx) => `<td class="${getColClass(h, idx)}">${r[idx] || ''}</td>`).join('') + '</tr>'
+      ).join('');
+
+      if (totals.some(v => v !== null && v !== undefined)) {
+        invHtml += '<tr class="total-row">' + headers.map((h, idx) => {
+          if (idx === 0) return '<td>মোট</td>';
+          if (totals[idx] !== null && totals[idx] !== undefined) return `<td>${fmtMoney(totals[idx])}</td>`;
+          return '<td class="' + (idx === headers.length - 1 ? 'col-last-note' : '') + '"></td>';
+        }).join('') + '</tr>';
+      }
+      document.getElementById('invBody').innerHTML = invHtml;
+
+      closeAllAccordions();
+    }
+
+    function doLogout(clearSavedSession) {
+      if (clearSavedSession) clearSession();
+      document.body.classList.remove('dash-mode');
+      document.getElementById('memberPin').value = '';
+      document.getElementById('memberPin').type = 'password';
+      document.getElementById('dashScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+  </script>
 </body>
 </html>
