@@ -6,15 +6,13 @@
 <title>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</title>
 <style>
   body{margin:0;padding:10px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
-  h1{margin:6px 0 0;color:#ffd966;font-size:1.4rem}
-  p{margin:4px 0 10px}
-  #reader{max-width:340px;margin:auto}
+  h1{margin:6px 0;color:#ffd966;font-size:1.4rem}
+  #reader,#card{max-width:340px;margin:8px auto}
   input{display:block;box-sizing:border-box;width:100%;max-width:340px;margin:10px auto;padding:14px;font-size:1.1rem;text-align:center;border:0;border-radius:8px}
-  button{font-size:1.1rem;padding:10px 26px;margin:6px;border:0;border-radius:8px;background:#ffd966}
-  #card{max-width:340px;margin:10px auto;padding:12px;border-radius:10px;font-size:1.2rem}
+  button{font-size:1.1rem;padding:10px 20px;margin:5px;border:0;border-radius:8px;background:#ffd966}
+  #card{padding:12px;border-radius:10px;font-size:1.1rem}
   #photo{width:130px;height:160px;object-fit:cover;border-radius:8px}
-  #name{font-size:1.6rem;font-weight:bold}
-  #fail{color:#ffb4b4}
+  #name{font-size:1.5rem;font-weight:bold}
   .row{max-width:420px;margin:6px auto;padding:10px;border-radius:8px;text-align:left;background:#1b8a3a}
   .row.no{background:#b91c1c}
   .row a{color:#ffd966}
@@ -23,18 +21,18 @@
 </head>
 <body>
 <h1>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</h1>
-<p>School Attendance Apps</p>
+<div>School Attendance Apps</div>
 <div id="login">
   <input id="url" placeholder="/exec লিংক পেস্ট করুন">
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN দিন">
   <button id="start">প্রবেশ করুন</button>
   <div id="loginMsg"></div>
 </div>
-
 <div id="scan" hidden>
-  <button id="openList">📋 হাজিরা তালিকা</button>
+  <button id="openList">📋 হাজিরা তালিকা</button><br>
+  <button id="front">সামনের ক্যামেরা</button>
+  <button id="rear">পেছনের ক্যামেরা</button>
   <div id="reader"></div>
-  <button id="retry" hidden>📷 ক্যামেরা চালু করুন</button>
   <div id="msg"></div>
   <div id="card" hidden>
     <img id="photo" alt="">
@@ -42,39 +40,56 @@
     <div id="info"></div>
     <div id="time"></div>
   </div>
-  <div id="fail"></div>
+  <div id="pending"></div>
+  <small id="offline"></small>
 </div>
-
 <div id="report" hidden>
   <button id="back">← ফিরে যান</button>
   <input id="date" type="date">
   <div id="total"></div>
   <div id="list"></div>
 </div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-try { $('url').value = localStorage.getItem('url') || ''; } catch (e) {}
-$('url').hidden = $('url').value !== '';
-let URL_GS = '', PIN = '', STUDENTS = {}, working = false, shown = '', audio, typed = '';
-const queue = [], seen = {}, failed = new Set();
+const K = location.pathname.replace('index.html', '');
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const clean = id => String(id).trim().replace(/^0+/, '');
+let URL_GS = load('url', localStorage.getItem('url') || ''), PIN = '', STUDENTS = {};
+let queue = load('queue', []), syncing = false, shown = null, audio, cam, typed = '';
+let facing = load('facing', 'environment'), switching = false;
+const seen = {};
+$('url').value = URL_GS;
+$('url').hidden = !!URL_GS;
 
-function say(text) { $('msg').textContent = text; }
-function loginSay(text) { $('loginMsg').textContent = text; }
-function beep(freq) {
+async function send(body) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 90000);
+  try {
+    const res = await fetch(URL_GS, { method: 'POST', signal: stop.signal,
+      body: JSON.stringify(Object.assign({ pin: PIN }, body)) });
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+function beep(f) {
   const o = audio.createOscillator();
-  o.frequency.value = freq;
+  o.frequency.value = f;
   o.connect(audio.destination);
   o.start();
   o.stop(audio.currentTime + 0.15);
 }
-async function send(body) {
-  const res = await fetch(URL_GS, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, body)) });
-  return res.json();
+function thanks() {
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance('ধন্যবাদ');
+  u.lang = 'bn-BD';
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
 }
-function color(c) { $('card').style.background = c; }
+const color = c => $('card').style.background = c;
+function pending() {
+  $('pending').textContent = queue.length ? 'শিটে পাঠানো বাকি: ' + queue.length : 'সব পাঠানো হয়েছে';
+}
 
 function onScan(raw) {
   const id = clean(raw), now = Date.now();
@@ -82,62 +97,115 @@ function onScan(raw) {
   seen[id] = now;
   if (recent) return;
   const s = STUDENTS[id];
-  shown = id;
+  shown = now;
   $('card').hidden = false;
   $('photo').hidden = !(s && s.photo);
   $('photo').src = s && s.photo ? s.photo : '';
   $('name').textContent = s ? s.name : 'অচেনা কার্ড: ' + raw;
   $('info').textContent = s ? s.info : '';
-  $('time').textContent = s ? 'সেভ হচ্ছে...' : '';
-  color(s ? '#555' : '#b91c1c');
+  $('time').textContent = s ? (navigator.onLine ? 'সেভ হচ্ছে...' : 'নেট এলে জমা হবে') : '';
+  color(s ? '#1b8a3a' : '#b91c1c');
   beep(s ? 880 : 220);
   if (!s) return;
-  queue.push(id);
-  work();
+  thanks();
+  queue.push({ id: id, at: now });
+  if (!save('queue', queue)) alert('ফোনে জমা রাখা যাচ্ছে না!');
+  pending();
+  sync();
 }
 
-async function work() {
-  if (working) return;
-  working = true;
-  while (queue.length) {
-    const id = queue.shift();
+async function sync() {
+  if (syncing || !PIN) return;
+  syncing = true;
+  while (queue.length && navigator.onLine) {
+    const q = queue[0];
     try {
-      const d = await send({ id: id });
-      if (!d.time) throw new Error(d.status);
-      failed.delete(id);
-      if (shown === id) {
-        $('time').textContent = d.time;
+      const d = await send(q);
+      if (!d.time && d.status !== 'unknown') break;
+      queue.shift();
+      save('queue', queue);
+      if (shown === q.at) {
+        $('time').textContent = d.time || 'শিটে এই আইডি নেই';
         color(d.status === 'ok' ? '#1b8a3a' : '#b7791f');
       }
-    } catch (e) {
-      delete seen[id];
-      failed.add(id);
-      beep(220);
-      if (shown === id) { $('time').textContent = 'সেভ হয়নি'; color('#b91c1c'); }
-    }
-    $('fail').textContent = failed.size
-      ? 'সেভ হয়নি, আবার কার্ড ধরুন: ' + [...failed].map(i => STUDENTS[i].name).join(', ') : '';
-    say(queue.length ? 'সেভ বাকি: ' + queue.length : 'সব সেভ হয়েছে');
+    } catch (e) { break; }
+    pending();
   }
-  working = false;
+  syncing = false;
 }
+window.addEventListener('online', sync);
+setInterval(sync, 20000);
 
 async function startCamera() {
-  $('retry').hidden = true;
-  say('ক্যামেরা চালু হচ্ছে...');
+  if (switching) return;
+  switching = true;
+  $('msg').textContent = 'ক্যামেরা চালু হচ্ছে...';
   try {
-    await new Html5Qrcode('reader', {
+    if (!cam) cam = new Html5Qrcode('reader', {
       formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
       experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-    }).start({ facingMode: 'environment' }, { fps: 20, qrbox: 260 }, onScan);
-    say('প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন');
+    });
+    if (cam.isScanning) await cam.stop();
+    await cam.start({ facingMode: facing }, { fps: 20, qrbox: 250 }, onScan);
+    $('msg').textContent = 'প্রস্তুত (' + Object.keys(STUDENTS).length + ' জন)। কার্ড ধরুন';
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   } catch (e) {
-    $('retry').hidden = false;
-    say('ক্যামেরা চালু হয়নি: ' + e);
+    $('msg').textContent = 'ক্যামেরা চালু হয়নি, আবার বোতাম চাপুন: ' + e;
   }
+  switching = false;
 }
-$('retry').onclick = startCamera;
+function useCamera(f) {
+  if (switching) return;
+  facing = f;
+  save('facing', f);
+  startCamera();
+}
+$('front').onclick = () => useCamera('user');
+$('rear').onclick = () => useCamera('environment');
+
+async function refresh() {
+  const d = await send({});
+  if (d.status !== 'login') return d.status;
+  STUDENTS = d.students;
+  save('url', URL_GS);
+  if (!save('data', { pin: PIN, students: STUDENTS })) {
+    alert('ফোনে সব তথ্য রাখা যায়নি, নেট ছাড়া চলবে না');
+  }
+  return 'login';
+}
+function enter() {
+  $('login').hidden = true;
+  $('scan').hidden = false;
+  $('pin').blur();
+  pending();
+  startCamera();
+  sync();
+}
+$('start').onclick = async () => {
+  URL_GS = $('url').value.trim();
+  PIN = $('pin').value.trim();
+  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; $('loginMsg').textContent = '/exec লিংক দিন'; return; }
+  audio = new AudioContext();
+  const old = load('data', null);
+  if (old && old.pin === PIN && load('url', '') === URL_GS) {
+    STUDENTS = old.students;
+    enter();
+    refresh().then(st => {
+      if (st === 'wrongpin') { save('data', null); location.reload(); }
+    }).catch(() => {});
+    return;
+  }
+  $('start').disabled = true;
+  $('loginMsg').textContent = 'ছাত্রদের তথ্য আনা হচ্ছে...';
+  try {
+    if (await refresh() === 'login') return enter();
+    $('loginMsg').textContent = 'PIN ভুল';
+  } catch (e) {
+    $('url').hidden = false;
+    $('loginMsg').textContent = 'সংযোগ হয়নি। প্রথমবার নেট লাগবে';
+  }
+  $('start').disabled = false;
+};
 
 function add(text, cls, phone) {
   const div = document.createElement('div');
@@ -151,7 +219,6 @@ function add(text, cls, phone) {
   }
   $('list').appendChild(div);
 }
-
 async function loadList() {
   const picked = $('date').value;
   if (!picked) return;
@@ -174,17 +241,13 @@ async function loadList() {
     $('total').textContent = 'তালিকা আনা যায়নি। ইন্টারনেট দেখুন';
   }
 }
-
 $('openList').onclick = () => {
   $('scan').hidden = true;
   $('report').hidden = false;
   $('date').value = new Date().toLocaleDateString('en-CA');
   loadList();
 };
-$('back').onclick = () => {
-  $('report').hidden = true;
-  $('scan').hidden = false;
-};
+$('back').onclick = () => { $('report').hidden = true; $('scan').hidden = false; };
 $('date').onchange = loadList;
 
 document.addEventListener('keydown', e => {
@@ -196,33 +259,10 @@ document.addEventListener('keydown', e => {
   } else if (e.key.length === 1) typed += e.key;
 });
 
-window.addEventListener('beforeunload', e => {
-  if (working || queue.length) e.preventDefault();
-});
-
-$('start').onclick = async () => {
-  URL_GS = $('url').value.trim();
-  PIN = $('pin').value.trim();
-  if (!URL_GS.endsWith('/exec')) { $('url').hidden = false; loginSay('/exec লিংক দিন'); return; }
-  audio = new AudioContext();
-  $('start').disabled = true;
-  loginSay('ছাত্রদের তথ্য আনা হচ্ছে... একটু অপেক্ষা করুন');
-  try {
-    const d = await send({});
-    if (d.status !== 'login') { loginSay('PIN ভুল'); $('start').disabled = false; return; }
-    STUDENTS = d.students;
-  } catch (e) {
-    $('url').hidden = false;
-    $('start').disabled = false;
-    loginSay('সংযোগ হয়নি। লিংক ও ইন্টারনেট দেখুন');
-    return;
-  }
-  try { localStorage.setItem('url', URL_GS); } catch (e) {}
-  $('login').hidden = true;
-  $('scan').hidden = false;
-  $('pin').blur();
-  startCamera();
-};
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.ready.then(() => $('offline').textContent = 'নেট ছাড়া খোলার ব্যবস্থা প্রস্তুত');
+}
 </script>
 </body>
 </html>
