@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#12372a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#12372a">
 <style>
   body{margin:0;padding:10px;font-family:sans-serif;text-align:center;background:#12372a;color:#fff}
   h1{margin:6px 0;color:#ffd966;font-size:1.4rem}
@@ -16,9 +16,14 @@
   #card{padding:12px;border-radius:10px;font-size:1.1rem}
   #photo{width:130px;height:160px;object-fit:cover;border-radius:8px}
   #name{font-size:1.5rem;font-weight:bold}
-  .row{max-width:420px;margin:6px auto;padding:10px;border-radius:8px;text-align:left;background:#1b8a3a}
-  .row.no{background:#b91c1c}
-  .row a{color:#ffd966}
+  .row{max-width:440px;margin:6px auto;padding:10px;border-radius:8px;text-align:left;background:#1b8a3a}
+  .row.no{background:#8f1d1d;display:flex;align-items:center;gap:8px}
+  .row.no span{flex:1}
+  .btns{display:flex;gap:6px}
+  .btns a{display:block;min-width:44px;padding:10px 6px;border-radius:8px;text-align:center;text-decoration:none;font-size:.85rem;font-weight:bold;color:#fff}
+  .wa{background:#1faf55}
+  .sms{background:#1565c0}
+  .call{background:#b7791f}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -54,6 +59,7 @@
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
+const SCHOOL = 'মদনপুর হাফিজিয়া মাদ্রাসা ও এতিমখানা';
 const $ = id => document.getElementById(id);
 const K = location.pathname.replace('index.html', '');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch (e) { return d; } };
@@ -227,36 +233,64 @@ $('start').onclick = async () => {
   $('start').disabled = false;
 };
 
-function add(text, cls, phone) {
+function add(text, cls) {
   const div = document.createElement('div');
   div.className = cls;
-  div.textContent = text;
-  if (phone) {
-    const a = document.createElement('a');
-    a.href = 'tel:' + phone.replace(/[^\d+]/g, '');
-    a.textContent = ' 📞 ' + phone;
-    div.appendChild(a);
-  }
+  const span = document.createElement('span');
+  span.textContent = text;
+  div.appendChild(span);
   $('list').appendChild(div);
+  return div;
+}
+function link(box, label, cls, href) {
+  const a = document.createElement('a');
+  a.textContent = label;
+  a.className = cls;
+  a.href = href;
+  box.appendChild(a);
+}
+function addAbsent(s, date) {
+  const div = add(s.roll + '. ' + s.name, 'row no');
+  let n = String(s.phone || '').replace(/\D/g, '');
+  if (n.startsWith('880')) n = n.slice(2);
+  if (n.length === 10 && n.startsWith('1')) n = '0' + n;
+  if (!/^01\d{9}$/.test(n)) {
+    div.firstChild.textContent += ' (সঠিক নম্বর নেই)';
+    return;
+  }
+  const child = s.name.split(' (অভিভাবক')[0];
+  const text = encodeURIComponent(
+    'আসসালামু আলাইকুম।\nসম্মানিত অভিভাবক, আপনার সন্তান ' + child + ' ' + date +
+    ' তারিখে এখনো মাদ্রাসায় উপস্থিত হয়নি। অনুগ্রহ করে অনুপস্থিতির কারণ জানাবেন।\nজাযাকাল্লাহু খাইরান।\n' + SCHOOL);
+  const box = document.createElement('div');
+  box.className = 'btns';
+  link(box, 'WhatsApp', 'wa', 'https://wa.me/88' + n + '?text=' + text);
+  link(box, 'SMS', 'sms', 'sms:' + n + '?body=' + text);
+  link(box, 'কল', 'call', 'tel:' + n);
+  div.appendChild(box);
 }
 async function loadList() {
   const picked = $('date').value;
   if (!picked) return;
+  const date = picked.split('-').reverse().join('/');
   $('total').textContent = 'আনা হচ্ছে...';
   $('list').textContent = '';
   try {
-    const d = await send({ list: picked.split('-').reverse().join('/') });
+    await sync();
+    const d = await send({ list: date });
     if (picked !== $('date').value) return;
     if (d.status !== 'list') throw new Error(d.status);
+    $('list').textContent = '';
     const all = d.present.length + d.absent.length;
     $('total').textContent = all
       ? 'মোট: ' + all + ' | উপস্থিত: ' + d.present.length + ' | অনুপস্থিত: ' + d.absent.length
       : 'এই তারিখে কোনো তথ্য নেই';
+    if (queue.length) add('⚠️ ' + queue.length + 'টি স্ক্যান এখনো পাঠানো হয়নি, মেসেজ দেওয়ার আগে অপেক্ষা করুন', 'row no');
     if (d.present.length) add('✅ এসেছে', '');
     d.present.forEach(s => add(s.roll + '. ' + s.name + ' | ইন: ' + s.inTime +
       (s.outTime ? ' | আউট: ' + s.outTime : ''), 'row'));
     if (d.absent.length) add('❌ আসেনি', '');
-    d.absent.forEach(s => add(s.roll + '. ' + s.name, 'row no', s.phone));
+    d.absent.forEach(s => addAbsent(s, date));
   } catch (e) {
     $('total').textContent = 'তালিকা আনা যায়নি। ইন্টারনেট দেখুন';
   }
